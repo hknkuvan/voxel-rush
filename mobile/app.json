@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Voxel Rush",
+    "slug": "voxel-rush",
+    "owner": "hakankuvan1",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0a0f34",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0f34"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hakankuvan.voxelrush",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.hakankuvan.voxelrush",
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0f34",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7764db9a-0a7f-40a6-bde4-bfd158d98da1"
+      }
+    }
+  }
+}

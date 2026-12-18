@@ -1,0 +1,11 @@
+{
+  "appId": "com.voxelrush.game",
+  "appName": "Voxel Rush",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false,
+    "backgroundColor": "#0a0f34"
+  }
+}

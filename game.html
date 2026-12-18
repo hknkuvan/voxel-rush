@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<title>Voxel Rush</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Voxel Rush">
+<meta name="theme-color" content="#0a0f34">
+<style>
+/*fonts*/
+body{margin:0}
+#game{user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden;color:white;font:900 16px "Nunito Variable",sans-serif;isolation:isolate}
+#game *{box-sizing:border-box}
+canvas,#space,#play{position:absolute;inset:0;width:100%;height:100%;display:block}
+#space{background:#0a0f34}
+#board{position:absolute;top:50%;left:50%;width:480px;height:900px;transform:translate(-50%,-50%) scale(var(--scale,1))}
+#play{overflow:visible}
+#header{position:absolute;top:0;left:0;right:0;pointer-events:none}
+#logo{display:flex;position:absolute;left:3%;top:28px;align-items:center;gap:12px;transform:rotate(-5deg) skew(-7deg);font:800 41px/.80 'Baloo 2',sans-serif;letter-spacing:-1px;-webkit-text-stroke:6px #080e32;paint-order:stroke fill;text-shadow:0 4px #3278d6,0 7px #080e32;filter:drop-shadow(0 4px 6px #08062e66)}
+#logo span{display:block;color:#ffda39;text-shadow:0 4px #ed6514,0 7px #080e32;letter-spacing:1px}
+#logo svg{width:57px;transform:rotate(7deg);filter:drop-shadow(0 4px #091339)}
+#level{position:absolute;top:13px;left:90px;right:90px;font:800 33px/40px 'Baloo 2',sans-serif;letter-spacing:.6px;text-align:center;text-shadow:0 3px #4149a4,0 5px #080d35;-webkit-text-stroke:5px #090e37;paint-order:stroke fill}
+#level b{font-weight:800;color:#ffe449}
+#level:before,#level:after{content:'';display:inline-block;width:29px;height:14px;background:linear-gradient(90deg,#4585ff44,#4ee6ff);clip-path:polygon(0 0,26% 0,54% 100%,28% 100%,0 0,41% 0,66% 0,94% 100%,69% 100%,41% 0);margin:0 10px 4px}
+#level:after{transform:scaleX(-1)}
+#track{position:absolute;top:61px;left:120px;width:240px;height:29px;border:3px solid #080e30;background:#141c49;border-radius:18px;box-shadow:0 2px 0 #6676ce88,inset 0 3px 4px #030925}
+#track i{display:block;min-width:0;height:100%;background:linear-gradient(#d4ff8b,#81ef2f 47%,#52c714 53%,#6ee91b);border-radius:18px;transition:width .18s}
+#track span{position:absolute;inset:0;text-align:center;font:800 19px/23px 'Baloo 2',sans-serif;paint-order:stroke fill;-webkit-text-stroke:4px #0b103a;text-shadow:0 2px #101337}
+#track svg{width:38px;position:absolute;left:-16px;top:-8px;filter:drop-shadow(0 2px #06092b)}
+button{color:inherit;font:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+button:disabled{cursor:default}
+.ctrl{pointer-events:auto;position:absolute;right:calc(3% + var(--offset)*65px);top:30px;display:grid;place-items:center;width:52px;height:51px;background:linear-gradient(#577bef,#3a52c9 56%,#2e42ae);border:3px solid #060d36;border-radius:17px;box-shadow:0 4px #152573,0 7px #060c31,inset 0 2px 1px #a7c6ff,inset 0 -2px 1px #233ca8}
+.ctrl:hover,.action:hover{filter:brightness(1.18)}
+.ctrl:active,.action:active{translate:0 3px}
+.ctrl svg{width:54%;height:54%;fill:white;filter:drop-shadow(0 2px 0 #1b2476)}
+#game.small #logo{display:none}
+.small .ctrl{top:calc(var(--scale) * 23px);width:clamp(36px,calc(var(--scale) * 52px),58px);height:clamp(36px,calc(var(--scale) * 52px),58px);border-radius:28%;right:4%}
+.small #audio{left:4%}
+.small #retry{display:none}
+.hit{position:absolute;border-radius:22%}
+#tip{position:absolute;top:597px;width:100%;text-align:center;height:40px;display:flex;gap:9px;align-items:center;justify-content:center;color:#ecf5ff;text-shadow:0 2px 2px #0a103d;font-size:19px;pointer-events:none}
+#tip svg{width:24px;height:26px;fill:#ffda44;transform:rotate(-15deg);filter:drop-shadow(0 2px #af5724)}
+#tip.warn{color:#ffcd42}
+#overlay{position:absolute;inset:0;background:#060928ad;backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;z-index:15}
+[hidden]{display:none!important}
+#panel{text-align:center;width:min(360px,100%);padding:30px 24px;border:3px solid #809fff;border-radius:32px;background:linear-gradient(#2d4298,#182766);box-shadow:0 0 0 6px #0a1036,0 15px 28px #03092999,inset 0 4px #5774e0}
+#panel h1{font:800 34px 'Baloo 2',sans-serif;margin:8px 0 10px;text-shadow:0 3px #39326f;-webkit-text-stroke:4px #10183d;paint-order:stroke fill}
+#panel p{color:#dbeaff;font-weight:800;line-height:1.45;margin:0 0 20px}
+#tag{letter-spacing:2px;color:#ffe254}
+.action{display:block;margin:15px auto 0;width:90%;padding:12px;background:linear-gradient(#91f540,#42b415);border:3px solid #0b183c;border-radius:18px;box-shadow:inset 0 3px #d2ff72,0 5px #216b19,0 8px #080e29;font:800 23px 'Baloo 2',sans-serif;-webkit-text-stroke:4px #133310;paint-order:stroke fill}
+#again{background:linear-gradient(#559dff,#334bcb);box-shadow:inset 0 3px #a1cfff,0 5px #1d3082,0 8px #080e29;-webkit-text-stroke-color:#111d52}
+/*progress*/
+/*size*/
+</style>
+<main id="game" aria-label="Voxel Rush">
+<canvas id="space"></canvas>
+<section id="board">
+<canvas id="play" width="960" height="1800"></canvas>
+<div id="level"><span>BÖLÜM</span> <b>1</b></div>
+<button id="hearts" class="meter" aria-label="Kalpler">
+<svg viewBox="0 0 42 38"><path d="M21 35Q2 22 2 12C2 1 15-2 21 7C28-2 40 1 40 12Q40 22 21 35Z" fill="#f42c62" stroke="#300e42" stroke-width="3"/><path d="M5 13Q10 30 21 32Q34 24 37 14Q20 26 5 13" fill="#bc114e"/><path d="M8 12Q9 6 15 8" fill="none" stroke="#ffbdcf" stroke-width="4" stroke-linecap="round"/></svg>
+<b>5</b><small>TAM</small></button>
+<div id="timer" class="meter" role="timer"><svg viewBox="0 0 42 44"><path d="M17 4h9M21 4v6m12 4 4-4" fill="none" stroke="#ffe173" stroke-width="5" stroke-linecap="round"/><circle cx="21" cy="25" r="16" fill="#fff6de" stroke="#ffaf16" stroke-width="5"/><path d="M21 14v11l7 4" fill="none" stroke="#49306b" stroke-width="4" stroke-linecap="round"/></svg><b></b></div>
+<div id="combo" hidden><b></b><span></span></div>
+<div id="track"><i></i><span></span>
+<svg viewBox="0 0 40 42"><path d="M20 2 37 11V31L20 40 3 31V11Z" fill="#32cff9" stroke="#091336" stroke-width="4" stroke-linejoin="round"/><path d="m4 12 16-8 16 8-16 8Z" fill="#a5f8ff"/><path d="m20 20 16-8v18l-16 8Z" fill="#2a80ed"/><path d="m7 16v10m4-9 5 3" stroke="white" stroke-linecap="round" stroke-width="2"/></svg>
+</div>
+<div id="coach" hidden aria-live="polite"><b></b><span></span></div>
+<div id="gestureCue" hidden aria-hidden="true"><i></i><span></span></div>
+<div id="tip" aria-live="polite"><svg viewBox="0 0 26 29"><path d="M8 2a2 2 0 0 1 4 0v10c1-3 4-2 4 0 1-2 4-1 4 1 3-1 5 1 4 6-1 5-3 7-4 9H9c0-4-7-8-8-12 0-3 3-3 7 1Z"/></svg><span>Bir top seç ve banda gönder!</span></div>
+<div id="powers" aria-label="Güçler">
+<button id="hammer"><svg viewBox="0 0 48 48"><g transform="rotate(37 24 24)" stroke="#331957" stroke-width="3" stroke-linejoin="round"><rect x="19" y="14" width="10" height="32" rx="4" fill="#ff991f"/><rect x="4" y="4" width="40" height="20" rx="5" fill="#5fe9ff"/><path d="M6 16H42V20H6Z" stroke="none" fill="#268ce4"/><rect x="15" y="3" width="18" height="22" rx="3" fill="#8568ef"/><path d="M18 7H30M8 9H11" stroke="#eeefff" stroke-linecap="round"/></g></svg><span>Çekiç<small></small></span></button>
+<button id="rocket"><svg viewBox="0 0 48 48"><g transform="rotate(38 24 24)" stroke="#3e1645" stroke-width="2.5" stroke-linejoin="round"><path d="M16 17 6 33V41L24 34 42 41V33L32 17" fill="#ff4265"/><path d="M14 25Q14 10 24 1Q34 10 34 25L31 35H17Z" fill="#f2fcff"/><path d="M16 13Q18 6 24 1Q30 6 32 13Z" fill="#ff3864"/><circle cx="24" cy="23" r="5" fill="#21dbff"/><path d="M18 37 24 47 30 37Z" fill="#ffe442"/></g></svg><span>Roket<small></small></span></button>
+<button id="clock"><svg viewBox="0 0 48 48"><g stroke="#273059" stroke-width="3"><circle cx="21" cy="24" r="19" fill="#ffb719"/><circle cx="21" cy="24" r="14" fill="#fbf5e6"/><path d="M21 14v10l-7 5" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M33 26h8v6h6v8h-6v6h-8v-6h-6v-8h6Z" fill="#77f32b"/></g></svg><span>Ek Süre<small></small></span></button>
+</div>
+</section>
+<header id="header">
+<div id="logo"><svg viewBox="0 0 68 76"><g stroke="#090e32" stroke-linejoin="round" stroke-width="6"><path d="M4 25 34 9 64 25V54L34 71 4 54Z"/></g><g id="cube"><path fill="#ff2a77" d="m20 11 14 8v17l-14-8z"/><path fill="#ff97bf" d="m20 11 14-8 14 8-14 8z"/><path fill="#cb1761" d="m34 19 14-8v17l-14 8Z"/></g><path fill="#ffe962" d="m5 35 14-8 14 8-14 8z"/><path fill="#ffb117" d="m5 35 14 8v17L5 52z"/><path fill="#f46a1d" d="m19 43 14-8v17l-14 8z"/><path fill="#65fbff" d="m35 35 14-8 14 8-14 8z"/><path fill="#179ce9" d="m35 35 14 8v17L35 52z"/><path fill="#0a6bd6" d="m49 43 14-8v17l-14 8z"/><path fill="#ad92ff" d="m20 44 14-8 14 8-14 8z"/><path fill="#8b4efc" d="m20 44 14 8v17L20 61z"/><path fill="#4a2dbd" d="m34 52 14-8v17l-14 8z"/></svg>
+<div>VOXEL<span>RUSH</span></div></div>
+<button class="ctrl" style="--offset:2" id="audio" aria-label="Sesi kapat"><svg viewBox="0 0 24 24"><path d="M2 8h4l6-5v18l-6-5H2Z"/><path id="waves" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button class="ctrl" style="--offset:1" id="speed" aria-label="Oyun hızı">1×</button>
+<button class="ctrl" style="--offset:0" id="pause" aria-label="Duraklat"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/></svg></button>
+<nav id="dock">
+<button id="map" aria-label="Bölümler ve yıldızlar"><svg viewBox="0 0 40 40"><path d="m20 3 5.6 10.8 12.1 2-8.5 8.9 1.4 12.1L20 31 9.4 36.8l1.4-12.1-8.5-8.9 12.1-2Z" fill="#ffd128" stroke="#562756" stroke-width="3" stroke-linejoin="round"/><path d="M20 5v16L6 17l10-2Z" fill="#fffa9b"/><path d="m20 21 8 4 1 9-9-5-9 5Z" fill="#ff941c"/></svg><span>Bölümler<small></small></span></button>
+<button id="daily" aria-label="Günlük bulmaca"><svg viewBox="0 0 40 40"><rect x="3" y="6" width="34" height="31" rx="7" fill="#f0fcff" stroke="#1a245d" stroke-width="3"/><path d="M4 16V12q0-5 6-5h20q6 0 6 5v4" fill="#ff4384"/><path d="M12 4v6m16-6v6" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="m13 25 5 5 10-10" fill="none" stroke="#249ee5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Günlük<small></small></span></button>
+<button id="base" aria-label="Uzay üssü ve koleksiyon"><svg viewBox="0 0 40 40"><path d="M20 4 33 12v16L20 36 7 28V12Z" fill="#32d9ff" stroke="#0c1747" stroke-width="3" stroke-linejoin="round"/><path d="m8 13 12-7 12 7-12 7Z" fill="#a8fbff"/><path d="M20 20 32 13v14l-12 7Z" fill="#2275e6"/><circle cx="20" cy="14" r="3" fill="#ffe159"/></svg><span>Üs ve Koleksiyon<small></small></span><i class="badge" hidden></i></button>
+<button id="league" aria-label="Haftalık turnuva"><svg viewBox="0 0 40 40"><path d="M11 7h18v10q0 9-9 11-9-2-9-11Z" fill="#ffd93d" stroke="#3c1b52" stroke-width="3" stroke-linejoin="round"/><path d="M11 10H6q0 8 6 9m17-9h5q0 8-6 9" fill="none" stroke="#ffb329" stroke-width="3" stroke-linecap="round"/><path d="M16 28h8l2 6H14Z" fill="#f58b1f" stroke="#3c1b52" stroke-width="2.5" stroke-linejoin="round"/></svg><span>Haftalık Lig<small></small></span><i class="badge" hidden></i></button>
+</nav>
+</header>
+<div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title">
+<div id="tag"></div><h1 id="title"></h1><div id="detail"></div><p></p>
+<button id="go" class="action"></button><button id="again" class="action">Yeniden Başlat</button>
+<div id="extras"></div>
+</section></div>
+<section id="home" aria-label="Ana Menü" hidden>
+<div class="homeTop">
+<button id="homeHearts" class="resPill" aria-label="Kalpler"><span class="ico">❤️</span><b>5</b><small>TAM</small></button>
+<button id="homeCubes" class="resPill" aria-label="Voksel Küpü"><span class="ico">💎</span><b>0</b></button>
+<button id="homeStars" class="resPill" aria-label="Yıldızlar"><span class="ico">⭐</span><b>0/90</b></button>
+<button id="homeAudio" class="resIcon" aria-label="Sesi kapat">🔊</button>
+</div>
+<div class="homeStage">
+<div class="homeSide left">
+<button id="homeChest" class="sidePill" aria-label="Ödül sandığı"><span>🎁</span><b>0/3</b><small>Sandık</small><i class="badge" hidden></i></button>
+<button id="homeDaily" class="sidePill purple" aria-label="Günlük bulmaca"><span>📅</span><b>Günlük</b><small>Yeni</small></button>
+</div>
+<div class="homeSide right">
+<button id="homeLeague" class="sidePill gold" aria-label="Haftalık lig"><span>🏆</span><b>#20</b><small>Lig</small><i class="badge" hidden></i></button>
+</div>
+<div class="homeHero">
+<div class="homeLogo"><svg viewBox="0 0 68 76" aria-hidden="true"><g stroke="#090e32" stroke-linejoin="round" stroke-width="6"><path d="M4 25 34 9 64 25V54L34 71 4 54Z"/></g><path fill="#ff2a77" d="m20 11 14 8v17l-14-8z"/><path fill="#ff97bf" d="m20 11 14-8 14 8-14 8z"/><path fill="#cb1761" d="m34 19 14-8v17l-14 8Z"/><path fill="#ffe962" d="m5 35 14-8 14 8-14 8z"/><path fill="#ffb117" d="m5 35 14 8v17L5 52z"/><path fill="#f46a1d" d="m19 43 14-8v17l-14 8z"/><path fill="#65fbff" d="m35 35 14-8 14 8-14 8z"/><path fill="#179ce9" d="m35 35 14 8v17L35 52z"/><path fill="#0a6bd6" d="m49 43 14-8v17l-14 8z"/><path fill="#ad92ff" d="m20 44 14-8 14 8-14 8z"/><path fill="#8b4efc" d="m20 44 14 8v17L20 61z"/><path fill="#4a2dbd" d="m34 52 14-8v17l-14 8z"/></svg><div>VOXEL<span>RUSH</span></div></div>
+<div class="heroStageWrap"><canvas id="heroCanvas" width="320" height="250" aria-hidden="true"></canvas></div>
+<div id="homeMeta" class="homeMeta"><b>BÖLÜM 1 · Kalp</b><small>Başlangıç · 5 yuva</small></div>
+<button id="playBtn" class="playCta"><span>BÖLÜM 1</span><b>OYNA</b></button>
+</div>
+</div>
+<nav class="homeNav" aria-label="Menü">
+<button id="navMap" class="navTab"><span>⭐</span><small>Bölümler</small></button>
+<button id="navBase" class="navTab"><span>🧊</span><small>Uzay Üssü</small><i class="badge" hidden></i></button>
+<button id="navLeague" class="navTab"><span>🏆</span><small>Lig</small><i class="badge" hidden></i></button>
+<button id="navAnalytics" class="navTab"><span>📊</span><small>Analitik</small></button>
+</nav>
+</section>
+<section id="splash" aria-label="Yükleniyor">
+<div class="splashInner">
+<svg class="splashCube" viewBox="0 0 68 76" aria-hidden="true"><g stroke="#090e32" stroke-linejoin="round" stroke-width="6"><path d="M4 25 34 9 64 25V54L34 71 4 54Z"/></g><path fill="#ff2a77" d="m20 11 14 8v17l-14-8z"/><path fill="#ff97bf" d="m20 11 14-8 14 8-14 8z"/><path fill="#cb1761" d="m34 19 14-8v17l-14 8Z"/><path fill="#ffe962" d="m5 35 14-8 14 8-14 8z"/><path fill="#ffb117" d="m5 35 14 8v17L5 52z"/><path fill="#f46a1d" d="m19 43 14-8v17l-14 8z"/><path fill="#65fbff" d="m35 35 14-8 14 8-14 8z"/><path fill="#179ce9" d="m35 35 14 8v17L35 52z"/><path fill="#0a6bd6" d="m49 43 14-8v17l-14 8z"/><path fill="#ad92ff" d="m20 44 14-8 14 8-14 8z"/><path fill="#8b4efc" d="m20 44 14 8v17L20 61z"/><path fill="#4a2dbd" d="m34 52 14-8v17l-14 8z"/></svg>
+<div class="splashTitle">VOXEL<span>RUSH</span></div>
+<div class="splashBar"><i id="splashFill"></i></div>
+<div class="splashSub">Voksel dünyası hazırlanıyor...</div>
+</div>
+</section>
+<div id="safeProbe" aria-hidden="true"></div>
+</main>
+<script>/*game*/</script>
+</html>
